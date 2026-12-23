@@ -32,6 +32,10 @@ export default {async fetch(request,env){
  if(!env.MOLLIE_API_KEY||!env.ORDERS)return json({error:'Configuration serveur incomplète'},503);
  if(request.method==='POST'&&url.pathname==='/create-payment'){
   if(request.headers.get('Origin')!==ORIGIN)return json({error:'Origine non autorisée'},403);
+  // Horaires locaux France, indépendants du fuseau du serveur.
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const minute=Number(parts.hour)*60+Number(parts.minute);
+  if(parts.weekday==='Sat'||!((minute>=690&&minute<870)||(minute>=1110&&minute<1320)))return json({error:'Pasta Lab est fermé. Commandes du dimanche au vendredi de 11h30 à 14h30 et de 18h30 à 22h00.'},403);
   let body;try{body=await request.json()}catch{return json({error:'Données invalides'},400)}
   const cart=body.cart;if(!Array.isArray(cart)||cart.length<1||cart.length>50)return json({error:'Panier invalide'},400);
   let subtotal=0;const items=[];
